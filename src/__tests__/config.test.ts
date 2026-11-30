@@ -150,9 +150,9 @@ describe("node config helpers", () => {
       enableV5: false,
     });
 
-    expect(shouldProcessMessage(config, "homie/5/kitchen/$description", "{}")).toBe(false);
-    expect(shouldProcessMessage(config, "homie/legacy/$homie", "3.0.1")).toBe(false);
-    expect(shouldProcessMessage(config, "homie/legacy/$homie", "4.0.0")).toBe(true);
+    expect(shouldProcessMessage(config, "homie/5/kitchen/$description")).toBe(false);
+    expect(shouldProcessMessage(config, "homie/legacy/$homie")).toBe(true);
+    expect(shouldProcessMessage(config, "homie/legacy/$name")).toBe(true);
   });
 
   it("rejects configurations with all Homie versions disabled", () => {

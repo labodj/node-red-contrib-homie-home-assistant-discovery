@@ -144,26 +144,13 @@ export const buildSubscriptionMessages = (
   ];
 };
 
-export const shouldProcessMessage = (
-  config: HomieHaDiscoveryNodeDef,
-  topic: string,
-  payload: unknown,
-): boolean => {
+export const shouldProcessMessage = (config: HomieHaDiscoveryNodeDef, topic: string): boolean => {
   if (topic.startsWith(`${config.homieDomain}/5/`)) {
     return config.enableV5;
   }
 
   if (!topic.startsWith(`${config.legacyRoot}/`)) {
     return false;
-  }
-
-  if (typeof payload === "string") {
-    if (payload.startsWith("3.")) {
-      return config.enableV3;
-    }
-    if (payload.startsWith("4.")) {
-      return config.enableV4;
-    }
   }
 
   return config.enableV3 || config.enableV4;

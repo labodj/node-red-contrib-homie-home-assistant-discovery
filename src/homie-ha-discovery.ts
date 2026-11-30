@@ -56,7 +56,11 @@ export class HomieHaDiscoveryNode {
   private readonly pendingDiscoveryMessages: DiscoveryMessage[] = [];
   private discoveryCount = 0;
 
-  public constructor(node: Node, config: HomieHaDiscoveryNodeDef) {
+  public constructor(
+    node: Node,
+    config: HomieHaDiscoveryNodeDef,
+    private readonly events?: NodeAPI["events"],
+  ) {
     this.node = node;
     this.config = normalizeNodeConfig(config);
     const overrides = parseDiscoveryOverridesJson(this.config.overridesJson);
@@ -81,7 +85,8 @@ export class HomieHaDiscoveryNode {
     });
 
     this.registerEventHandlers();
-    this.scheduleInitialSubscriptions();
+    if (events) events.on("flows:started", this.emitInitialSubscriptions);
+    else this.scheduleInitialSubscriptions();
     this.updateStatus("ready");
   }
 
@@ -98,6 +103,7 @@ export class HomieHaDiscoveryNode {
     });
 
     this.node.on("close", (done: () => void) => {
+      this.events?.removeListener("flows:started", this.emitInitialSubscriptions);
       if (this.initialSubscriptionHandle) {
         clearImmediate(this.initialSubscriptionHandle);
         this.initialSubscriptionHandle = null;
@@ -114,7 +120,7 @@ export class HomieHaDiscoveryNode {
     });
   }
 
-  private emitInitialSubscriptions(): void {
+  private readonly emitInitialSubscriptions = (): void => {
     if (!this.config.emitSubscriptions) {
       return;
     }
@@ -123,7 +129,7 @@ export class HomieHaDiscoveryNode {
     this.send({
       [Output.Subscriptions]: subscriptions.map((message) => ({ ...message })),
     });
-  }
+  };
 
   private getEnabledVersions(): HomieMajorVersion[] {
     const versions: HomieMajorVersion[] = [];
@@ -174,7 +180,7 @@ export class HomieHaDiscoveryNode {
       return;
     }
 
-    if (!shouldProcessMessage(this.config, msg.topic, msg.payload)) {
+    if (!shouldProcessMessage(this.config, msg.topic)) {
       return;
     }
 
@@ -243,9 +249,7 @@ export class HomieHaDiscoveryNode {
   }
 
   private scheduleDiscoveryFlush(): void {
-    if (this.discoveryFlushHandle) {
-      clearTimeout(this.discoveryFlushHandle);
-    }
+    if (this.discoveryFlushHandle) return;
 
     this.discoveryFlushHandle = setTimeout(() => {
       this.discoveryFlushHandle = null;
@@ -339,7 +343,7 @@ const nodeRedModule = function registerHomieHaDiscoveryNode(RED: NodeAPI) {
   function HomieHaDiscoveryNodeWrapper(this: Node, config: HomieHaDiscoveryNodeDef) {
     RED.nodes.createNode(this, config);
     try {
-      new HomieHaDiscoveryNode(this, config);
+      new HomieHaDiscoveryNode(this, config, RED.events);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.error(`Invalid node configuration: ${message}`);

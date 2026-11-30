@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import { HomieHaDiscoveryNode } from "../homie-ha-discovery";
 import { Output } from "../types";
 import type { HomieHaDiscoveryNodeDef } from "../types";
@@ -159,6 +160,19 @@ describe("HomieHaDiscoveryNode runtime", () => {
         },
       ],
     ]);
+  });
+
+  it("replays subscriptions when a dynamic input is redeployed and detaches on close", () => {
+    const events = new EventEmitter();
+    const node = new FakeNode();
+    new HomieHaDiscoveryNode(node as never, { ...baseConfig, emitSubscriptions: true }, events);
+    expect(node.sent).toHaveLength(0);
+    events.emit("flows:started");
+    events.emit("flows:started");
+    expect(node.sent).toHaveLength(2);
+    expect(node.sent[1]).toEqual(node.sent[0]);
+    node.emitClose();
+    expect(events.listenerCount("flows:started")).toBe(0);
   });
 
   it("does not emit dynamic subscription messages when disabled", async () => {
@@ -357,6 +371,60 @@ describe("HomieHaDiscoveryNode runtime", () => {
     const discoveryPayload = (output[Output.Discovery] as Array<{ payload: unknown }>)[0]
       ?.payload as { components: Record<string, unknown> };
     expect(discoveryPayload.components).not.toHaveProperty("acme_kitchen_spare_state");
+  });
+
+  it("flushes within the first window during a continuous stream", () => {
+    jest.useFakeTimers();
+    const node = new FakeNode();
+    try {
+      new HomieHaDiscoveryNode(node as never, baseConfig);
+      node.emitInput({ topic: "homie/5/kitchen/$description", payload: buildDescription() });
+      for (let i = 1; i <= 3; i++) {
+        jest.advanceTimersByTime(100);
+        node.emitInput({ topic: "homie/5/kitchen/$fw/version", payload: "v" + i });
+      }
+      expect(node.sent.some((outputs) => (outputs as unknown[])[Output.Discovery])).toBe(true);
+    } finally {
+      node.emitClose();
+      jest.useRealTimers();
+    }
+  });
+
+  it("accepts version-like names on v4 and withdraws discovery after a change to disabled v3", () => {
+    jest.useFakeTimers();
+    const node = new FakeNode();
+    try {
+      new HomieHaDiscoveryNode(node as never, { ...baseConfig, enableV3: false });
+      const send = (suffix: string, payload: string) =>
+        node.emitInput({ topic: "homie/legacy/" + suffix, payload });
+      for (const [suffix, payload] of [
+        ["$homie", "4.0.0"],
+        ["$name", "3.2 Kitchen"],
+        ["$nodes", "relay"],
+        ["relay/$properties", "power"],
+        ["relay/power/$datatype", "boolean"],
+      ])
+        send(suffix, payload);
+      jest.advanceTimersByTime(250);
+      const messages = () =>
+        node.sent.flatMap(
+          (output) =>
+            ((output as unknown[])[Output.Discovery] ?? []) as Array<{ payload: unknown }>,
+        );
+      expect(messages()).toContainEqual(
+        expect.objectContaining({
+          payload: expect.objectContaining({
+            device: expect.objectContaining({ name: "3.2 Kitchen" }),
+          }),
+        }),
+      );
+      send("$homie", "3.0.1");
+      jest.advanceTimersByTime(250);
+      expect(messages()).toContainEqual(expect.objectContaining({ payload: "" }));
+    } finally {
+      node.emitClose();
+      jest.useRealTimers();
+    }
   });
 
   it("coalesces retained discovery bursts before publishing to Node-RED outputs", () => {
