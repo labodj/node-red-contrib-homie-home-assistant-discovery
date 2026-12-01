@@ -328,7 +328,7 @@ npm run build
 npm run verify:package
 ```
 
-The verification script packs the shared core package and this Node-RED
-package, installs both tarballs into a temporary consumer project and checks
-that the runtime registration export and editor HTML are present. It never
-publishes to npm.
+The script installs the wrapper tarball into a temporary consumer project, resolves
+the core from npm, and checks the runtime registration and editor HTML. To
+test a built sibling core of the declared version alongside the wrapper, use
+`npm run verify:package -- --with-local-core`.

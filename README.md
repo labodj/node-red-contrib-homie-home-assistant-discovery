@@ -181,9 +181,9 @@ npm ci
 npm run check
 ```
 
-For sibling-repository development, keep the core
-`homie-home-assistant-discovery` package built locally before running the
-wrapper checks. Published installs resolve the same dependency from npm.
+The package check installs the wrapper with its declared npm dependency. To test
+changes in both projects, build the matching sibling core and run
+`npm run verify:package -- --with-local-core`.
 
 ## License
 
