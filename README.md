@@ -26,19 +26,31 @@ on Homie parsing, Home Assistant mapping, diagnostics and editor configuration.
 
 ## Quick Start
 
-1. Install from the Node-RED Palette Manager.
-2. Add an `mqtt in` node and point it to the broker used by your Homie devices.
-3. Leave the `mqtt in` topic empty if you want dynamic subscriptions, or use
-   `homie/#` for a broad manual subscription.
-4. Wire `mqtt in` into `homie-ha-discovery`.
-5. Wire output 1 of `homie-ha-discovery` into an `mqtt out` node on the same
-   broker.
-6. Optional: wire output 4 back into the same `mqtt in` node so the discovery
-   node can manage Homie subscriptions dynamically.
+You need a running [Node-RED instance](https://nodered.org/docs/getting-started/) and an MQTT broker with a device publishing
+Homie metadata. To see the resulting entities in Home Assistant, connect its [MQTT integration](https://www.home-assistant.io/integrations/mqtt/)
+to that same broker and enable discovery.
 
-Output 4 is the bottom port so that, in a normal left-to-right flow, the
-feedback wire can return to the MQTT input without crossing the discovery,
-diagnostic or debug wires.
+1. In Node-RED, open **Manage palette → Install** and search for
+   `node-red-contrib-homie-home-assistant-discovery`.
+2. Open **Import → Examples**, choose this package's **basic-flow**, then import
+   it. You can also download the
+   [example flow](https://github.com/labodj/node-red-contrib-homie-home-assistant-discovery/blob/main/examples/basic-flow.json)
+   and select the JSON file in the Import dialog.
+3. Select your broker in both MQTT nodes. The example includes custom names for a
+   sample kitchen device. Clear the **Overrides** field to use the default names.
+4. Click **Deploy** and open the Debug sidebar. The **Subscriptions** output
+   requests the Homie topics. When the broker delivers device metadata, the
+   **Discovery** output shows a retained configuration message under
+   `homeassistant/`. Look for the device in Home Assistant's MQTT integration.
+
+For hand wiring, connect `mqtt in → homie-ha-discovery` and output 1 to
+`mqtt out`. Choose one subscription mode:
+
+- **Dynamic** (as in the example). Enable dynamic subscriptions on the MQTT
+  input and the discovery node, leave the input topic empty, and wire output 4
+  back to that input. This wire delivers the subscription requests.
+- **Fixed topic.** Disable subscription messages in the discovery node and
+  subscribe the MQTT input to `homie/#` for the default Homie root.
 
 ## Outputs
 
@@ -91,43 +103,6 @@ discovery fields.
 
 A common pattern is a device with many nodes, each exposing a boolean `state`
 property. This example maps named `state` entities to lights, except one fan:
-
-```jsonc
-{
-  // Shared identity for discovered Home Assistant devices.
-  "deviceDefaults": {
-    // Generates predictable device discovery object IDs.
-    "objectId": "home_{deviceId}",
-
-    // Keeps the Home Assistant device identity stable.
-    "identifiers": ["homie:{baseTopic}"],
-  },
-
-  // Shortcut: listed node/state entities are lights by default.
-  "namedNodeState": {
-    "platform": "light",
-    "objectId": "home_{deviceId}_{nodeId}",
-  },
-
-  // Device-specific names and exceptions.
-  "devices": {
-    "homie/5/kitchen-board": {
-      "name": "Kitchen board",
-      "nodeNames": {
-        "ceiling": "Ceiling light",
-        "extractor": {
-          "name": "Extractor fan",
-          "platform": "fan",
-          "icon": "mdi:fan",
-        },
-      },
-    },
-  },
-}
-```
-
-The Overrides field accepts strict JSON, not JSON with comments. Use the
-commented example to understand the shape, then paste a comment-free version:
 
 ```json
 {
