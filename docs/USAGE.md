@@ -12,32 +12,49 @@ behavior remain in the MQTT broker configuration node.
 
 ![Node-RED Homie Home Assistant Discovery flow](https://raw.githubusercontent.com/labodj/node-red-contrib-homie-home-assistant-discovery/main/images/node-usage.png)
 
-Wire the flow like this:
+Select the broker used by Home Assistant in both MQTT nodes. Connect `mqtt in`
+to `homie-ha-discovery` and output 1 to `mqtt out`. Choose one subscription mode:
 
-1. `mqtt in` -> `homie-ha-discovery`
-2. `homie-ha-discovery` output 1 -> `mqtt out`
-3. `homie-ha-discovery` output 4 -> the same `mqtt in` node, if you want dynamic
-   subscriptions
+- **Dynamic** (bundled flow): enable dynamic subscriptions on both the input and
+  the discovery node, leave the input topic empty, and wire output 4 back to that input.
+- **Fixed topic**: turn off dynamic subscriptions and set the input topic to
+  `homie/#` for the default Homie root.
 
-The `mqtt out` node needs to publish to the same broker Home Assistant reads
-from.
-The generated discovery messages are retained, so Home Assistant can rediscover
-entities after a restart.
+For the first test, clear the example's **Overrides** field to use default names.
+Connect a Debug node to output 1 and deploy. Discovery messages are retained so
+Home Assistant can read them after restarting.
 
 ## Input Messages
 
-Input messages use normal Node-RED MQTT message fields.
+To try one device without hardware, add an Inject node wired directly to the
+discovery node. Set `msg.topic` to the topic below and set `msg.payload` to
+type **JSON**, copying just the payload object. Deploy and click Inject.
+This is the complete input message:
 
 ```json
 {
   "topic": "homie/5/kitchen-board/$description",
-  "payload": "{\"homie\":\"5.0\",\"version\":1,\"nodes\":{...}}",
+  "payload": {
+    "homie": "5.0",
+    "version": 1,
+    "name": "Kitchen board",
+    "nodes": {
+      "ceiling": {
+        "properties": {
+          "state": { "datatype": "boolean", "settable": true }
+        }
+      }
+    }
+  },
   "retain": true
 }
 ```
 
-`payload` may be a string, `Buffer`, `Uint8Array`, boolean, number or JSON
-object. This works well with MQTT input nodes configured as `auto-detect`.
+With the defaults, look for a retained
+`homeassistant/device/homie_homie_5_kitchen_board/config` on output 1.
+For a relay and a temperature sensor together, use the
+[complete v5 description](https://github.com/labodj/homie-home-assistant-discovery/blob/main/examples/homie-v5-description.json)
+as the payload. MQTT input nodes can also pass strings or buffers.
 
 ## Outputs
 
@@ -144,55 +161,10 @@ force that fallback globally.
 
 ## Practical Overrides
 
-Start from the shape that matches your device.
-
-For a board where every useful entity is a node with a commandable boolean
-`state` property:
-
-```json
-{
-  "namedNodeState": {
-    "platform": "light"
-  },
-  "devices": {
-    "homie/5/kitchen-board": {
-      "nodeNames": {
-        "ceiling": "Ceiling light",
-        "extractor": {
-          "name": "Extractor fan",
-          "platform": "fan"
-        }
-      }
-    }
-  }
-}
-```
-
-For stable Home Assistant history, add object ID templates:
-
-```json
-{
-  "deviceDefaults": {
-    "objectId": "home_{deviceId}",
-    "identifiers": ["homie:{baseTopic}"]
-  },
-  "namedNodeState": {
-    "platform": "light",
-    "objectId": "home_{deviceId}_{nodeId}"
-  },
-  "devices": {
-    "homie/5/kitchen-board": {
-      "nodeNames": {
-        "ceiling": "Ceiling light",
-        "extractor": {
-          "name": "Extractor fan",
-          "platform": "fan"
-        }
-      }
-    }
-  }
-}
-```
+Open the [shared kitchen override example](https://github.com/labodj/homie-home-assistant-discovery#a-small-override-example), then paste the
+JSON file's contents into **Overrides**. It assigns readable IDs to the
+kitchen board, maps the ceiling to a light and the extractor to a fan.
+Change the device key and node IDs to match your device.
 
 For pattern-based mapping, use ordered rules. Later matching rules override
 earlier matching rules, and exact device/node/property overrides take precedence
@@ -225,48 +197,6 @@ over all broad rules.
       }
     }
   }
-}
-```
-
-## Commented Override Example
-
-The Node-RED editor accepts strict JSON, so do not paste comments into the
-Overrides field. This commented `jsonc` block is included to explain each line.
-
-```jsonc
-{
-  // Shared identity for all devices.
-  "deviceDefaults": {
-    // Device discovery object ID.
-    "objectId": "home_{deviceId}",
-
-    // Home Assistant device identifier.
-    "identifiers": ["homie:{baseTopic}"],
-  },
-
-  // Shortcut for named commandable boolean node/state properties.
-  "namedNodeState": {
-    // Most listed node/state entities are lights.
-    "platform": "light",
-
-    // Entity object ID template.
-    "objectId": "home_{deviceId}_{nodeId}",
-  },
-
-  // Device-specific names and exceptions.
-  "devices": {
-    "homie/5/kitchen-board": {
-      "name": "Kitchen board",
-      "nodeNames": {
-        "ceiling": "Ceiling light",
-        "extractor": {
-          "name": "Extractor fan",
-          "platform": "fan",
-          "icon": "mdi:fan",
-        },
-      },
-    },
-  },
 }
 ```
 

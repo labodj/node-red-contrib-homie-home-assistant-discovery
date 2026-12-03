@@ -101,34 +101,9 @@ Start without overrides. Add them only when Home Assistant needs clearer names,
 stable historical IDs, a different platform for one property or additional MQTT
 discovery fields.
 
-A common pattern is a device with many nodes, each exposing a boolean `state`
-property. This example maps named `state` entities to lights, except one fan:
-
-```json
-{
-  "deviceDefaults": {
-    "objectId": "home_{deviceId}",
-    "identifiers": ["homie:{baseTopic}"]
-  },
-  "namedNodeState": {
-    "platform": "light",
-    "objectId": "home_{deviceId}_{nodeId}"
-  },
-  "devices": {
-    "homie/5/kitchen-board": {
-      "name": "Kitchen board",
-      "nodeNames": {
-        "ceiling": "Ceiling light",
-        "extractor": {
-          "name": "Extractor fan",
-          "platform": "fan",
-          "icon": "mdi:fan"
-        }
-      }
-    }
-  }
-}
-```
+To map named boolean `state` properties to lights and one extractor to a fan,
+paste the [shared kitchen example](https://github.com/labodj/homie-home-assistant-discovery#a-small-override-example) into **Overrides**.
+The standalone CLI accepts the same JSON file.
 
 Exact device, node and property overrides take precedence over broad rules. That
 lets you set a shared default for a fleet, then make one entity a fan, switch,
