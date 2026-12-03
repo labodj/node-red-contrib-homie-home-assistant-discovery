@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { execFile } from "node:child_process";
-import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
@@ -45,6 +45,15 @@ const main = async () => {
     await mkdir(consumerDir);
 
     const wrapperTarball = await pack(root, packagesDir);
+    const manifest = await run(
+      process.execPath,
+      ["scripts/verify-package-contents.mjs", "--with-doc-links"],
+      {
+        env: { ...process.env, LSH_PACKAGE_ARCHIVE: wrapperTarball },
+      },
+    );
+    process.stdout.write(manifest.stdout);
+
     const tarballs = [wrapperTarball];
     if (args.includes("--with-local-core")) {
       const coreRoot = resolve(root, "../homie-home-assistant-discovery");
@@ -84,6 +93,13 @@ const main = async () => {
       { cwd: consumerDir },
     );
 
+    if (process.env.LSH_PACKAGE_OUTPUT) {
+      await mkdir(process.env.LSH_PACKAGE_OUTPUT, { recursive: true });
+      await copyFile(
+        wrapperTarball,
+        join(process.env.LSH_PACKAGE_OUTPUT, basename(wrapperTarball)),
+      );
+    }
     console.log(`Verified local Node-RED package install from ${wrapperTarball}`);
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
