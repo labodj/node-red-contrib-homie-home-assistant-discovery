@@ -6,16 +6,30 @@
 
     function validateTopicPrefix(value) {
       const normalized = String(value || "").trim();
-      if (!normalized || normalized.includes("+") || normalized.includes("#")) return false;
+      if (
+        !normalized ||
+        normalized.includes("\0") ||
+        normalized.includes("+") ||
+        normalized.includes("#")
+      )
+        return false;
       if (normalized.startsWith("/") || normalized.endsWith("/")) return false;
       return !normalized.split("/").some((segment) => segment.length === 0);
+    }
+
+    function parseOverridesObject(text) {
+      const parsed = JSON.parse(text);
+      if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("Overrides must be a JSON object.");
+      }
+      return parsed;
     }
 
     function validateOverridesJson(value) {
       const normalized = String(value || "").trim();
       if (!normalized) return true;
       try {
-        JSON.parse(normalized);
+        parseOverridesObject(normalized);
         return true;
       } catch {
         return false;
@@ -132,11 +146,11 @@
           }
 
           try {
-            JSON.parse(text);
+            parseOverridesObject(text);
             $message
               .removeClass("homie-ha-validation-error")
               .addClass("homie-ha-validation-ok")
-              .text("Valid JSON.");
+              .text("JSON object parsed. Override rules are checked on deploy.");
           } catch (error) {
             $message
               .removeClass("homie-ha-validation-ok")

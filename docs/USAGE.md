@@ -132,8 +132,9 @@ disabled it uses narrower `$description` and `$state` filters.
 | Unavailable payload   | `offline`                                   | Result interpreted as unavailable.                    |
 | Overrides             | empty                                       | JSON discovery override configuration.                |
 
-At least one Homie version must remain enabled. Invalid JSON in the overrides
-field is rejected in the editor and again by the runtime constructor.
+At least one Homie version must remain enabled. The editor accepts an empty
+overrides field or a JSON object. The runtime checks the override rules on
+deploy and reports unknown properties.
 
 ## Entity Mapping
 
