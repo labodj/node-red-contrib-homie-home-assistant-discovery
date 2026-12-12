@@ -1,9 +1,10 @@
 import { HomieHaDiscoveryBridge } from "homie-home-assistant-discovery";
-import type { DiscoveryMessage, HomieMajorVersion } from "homie-home-assistant-discovery";
+import type { DiscoveryMessage } from "homie-home-assistant-discovery";
 import type { Node, NodeAPI, NodeMessage } from "node-red";
 
 import {
   buildSubscriptionMessages,
+  enabledVersions,
   normalizeNodeConfig,
   parseDiscoveryOverridesJson,
   shouldProcessMessage,
@@ -69,7 +70,7 @@ export class HomieHaDiscoveryNode {
       idPrefix: this.config.idPrefix,
       homieDomain: this.config.homieDomain,
       legacyRoot: this.config.legacyRoot,
-      enabledVersions: this.getEnabledVersions(),
+      enabledVersions: enabledVersions(this.config),
       includeStateSensor: this.config.includeStateSensor,
       includeAttributeDiagnostics: this.config.includeAttributeDiagnostics,
       defaultCommandableBooleanPlatform: this.config.defaultCommandableBooleanPlatform,
@@ -131,14 +132,6 @@ export class HomieHaDiscoveryNode {
     });
   };
 
-  private getEnabledVersions(): HomieMajorVersion[] {
-    const versions: HomieMajorVersion[] = [];
-    if (this.config.enableV3) versions.push(3);
-    if (this.config.enableV4) versions.push(4);
-    if (this.config.enableV5) versions.push(5);
-    return versions;
-  }
-
   private getAvailabilityOptions():
     | {
         topic?: string;
@@ -190,7 +183,8 @@ export class HomieHaDiscoveryNode {
       retain: (msg as { retain?: unknown }).retain === true,
     });
 
-    for (const warning of result.warnings) {
+    const warnings = result.warnings.concat(result.validationErrors ?? []);
+    for (const warning of warnings) {
       this.node.warn(warning);
     }
     for (const log of result.logs) {
@@ -202,10 +196,10 @@ export class HomieHaDiscoveryNode {
       this.queueDiscoveryMessages(result.messages);
     }
 
-    if (result.warnings.length > 0 || result.logs.length > 0) {
+    if (warnings.length > 0 || result.logs.length > 0) {
       output[Output.Diagnostics] = {
         payload: {
-          warnings: result.warnings,
+          warnings,
           logs: result.logs,
         },
       };

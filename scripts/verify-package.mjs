@@ -88,7 +88,11 @@ const main = async () => {
           const register = require("node-red-contrib-homie-home-assistant-discovery");
           if (typeof register !== "function") throw new Error("missing Node-RED register export");
           if (typeof register.HomieHaDiscoveryNode !== "function") throw new Error("missing runtime export");
+          if (process.argv[1] === "local" && Object.keys(require.cache).some(file => file.split(require("node:path").sep).includes("mqtt"))) {
+            throw new Error("Computing subscriptions must not load MQTT.js");
+          }
         `,
+        args.includes("--with-local-core") ? "local" : "registry",
       ],
       { cwd: consumerDir },
     );

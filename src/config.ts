@@ -1,6 +1,8 @@
 import {
+  buildHomieMqttSubscriptions,
   validateDiscoveryOverrides,
   type DiscoveryOverrideConfig,
+  type HomieMajorVersion,
 } from "homie-home-assistant-discovery";
 
 import type { HomieHaDiscoveryNodeDef, MqttSubscriptionMessage } from "./types";
@@ -17,6 +19,7 @@ const normalizeRequiredString = (value: string, fieldName: string): string => {
 
 const normalizeTopicPrefix = (value: string, fieldName: string): string => {
   const normalized = normalizeRequiredString(value, fieldName);
+  if (normalized.includes("\0")) throw new Error(fieldName + " must not contain NUL.");
   if (MQTT_WILDCARD_PATTERN.test(normalized)) {
     throw new Error(`${fieldName} must not contain MQTT wildcards.`);
   }
@@ -52,8 +55,13 @@ const normalizeOptionalString = (value: unknown): string | undefined => {
   return normalized;
 };
 
-const topicPrefixCovers = (coveringPrefix: string, coveredPrefix: string): boolean =>
-  coveredPrefix === coveringPrefix || coveredPrefix.startsWith(`${coveringPrefix}/`);
+export const enabledVersions = (config: HomieHaDiscoveryNodeDef): HomieMajorVersion[] => {
+  const versions: HomieMajorVersion[] = [];
+  if (config.enableV3) versions.push(3);
+  if (config.enableV4) versions.push(4);
+  if (config.enableV5) versions.push(5);
+  return versions;
+};
 
 export const normalizeNodeConfig = (config: HomieHaDiscoveryNodeDef): HomieHaDiscoveryNodeDef => {
   const normalized = {
@@ -110,38 +118,16 @@ export const parseDiscoveryOverridesJson = (value: string): DiscoveryOverrideCon
 export const buildSubscriptionMessages = (
   config: HomieHaDiscoveryNodeDef,
 ): MqttSubscriptionMessage[] => {
-  const topics = new Set<string>();
-  const hasLegacy = config.enableV3 || config.enableV4;
-  const legacyCoversV5 = hasLegacy && topicPrefixCovers(config.legacyRoot, config.homieDomain);
-
-  if (config.enableV5 && !legacyCoversV5) {
-    if (config.includeAttributeDiagnostics) {
-      topics.add(`${config.homieDomain}/5/+/#`);
-    } else {
-      topics.add(`${config.homieDomain}/5/+/$state`);
-      topics.add(`${config.homieDomain}/5/+/$description`);
-    }
-  }
-
-  if (hasLegacy) {
-    topics.add(`${config.legacyRoot}/#`);
-  }
-
-  const sortedTopics = Array.from(topics).sort((left, right) => left.localeCompare(right));
-  return [
-    {
-      action: "unsubscribe",
-      topic: true,
-    },
-    ...(sortedTopics.length > 0
-      ? [
-          {
-            action: "subscribe" as const,
-            topic: sortedTopics.map((topic) => ({ topic, qos: 1 as const })),
-          },
-        ]
-      : []),
-  ];
+  const subscriptions = buildHomieMqttSubscriptions({
+    homieDomain: config.homieDomain,
+    legacyRoot: config.legacyRoot,
+    enabledVersions: enabledVersions(config),
+    includeAttributeDiagnostics: config.includeAttributeDiagnostics,
+  });
+  const topics = Object.entries(subscriptions).map(([topic, { qos }]) => ({ topic, qos }));
+  const messages: MqttSubscriptionMessage[] = [{ action: "unsubscribe", topic: true }];
+  if (topics.length) messages.push({ action: "subscribe", topic: topics });
+  return messages;
 };
 
 export const shouldProcessMessage = (config: HomieHaDiscoveryNodeDef, topic: string): boolean => {

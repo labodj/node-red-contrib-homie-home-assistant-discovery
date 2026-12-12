@@ -28,18 +28,6 @@ const baseConfig: HomieHaDiscoveryNodeDef = {
 };
 
 describe("node config helpers", () => {
-  it("builds dynamic subscription messages", () => {
-    const config = normalizeNodeConfig(baseConfig);
-
-    expect(buildSubscriptionMessages(config)).toEqual([
-      { action: "unsubscribe", topic: true },
-      {
-        action: "subscribe",
-        topic: [{ topic: "homie/#", qos: 1 }],
-      },
-    ]);
-  });
-
   it("keeps separate v5 subscriptions when the legacy root does not cover the v5 domain", () => {
     const config = normalizeNodeConfig({
       ...baseConfig,

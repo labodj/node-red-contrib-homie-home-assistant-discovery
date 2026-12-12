@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import { HomieHaDiscoveryBridge } from "homie-home-assistant-discovery";
 import { HomieHaDiscoveryNode } from "../homie-ha-discovery";
 import { Output } from "../types";
 import type { HomieHaDiscoveryNodeDef } from "../types";
@@ -194,6 +195,32 @@ describe("HomieHaDiscoveryNode runtime", () => {
     await new Promise((resolve) => setImmediate(resolve));
 
     expect(node.sent).toEqual([]);
+  });
+
+  it("reports rejected discovery on diagnostics without publishing it", () => {
+    const node = new FakeNode();
+    new HomieHaDiscoveryNode(node as never, baseConfig);
+    const rejected = {
+      messages: [],
+      warnings: [],
+      logs: [],
+      validationErrors: ["invalid entity"],
+    };
+    const ingest = jest
+      .spyOn(HomieHaDiscoveryBridge.prototype, "ingest")
+      .mockReturnValueOnce(rejected);
+    try {
+      node.emitInput({ topic: "homie/5/kitchen/$description", payload: buildDescription() });
+      expect(node.warnings).toEqual(rejected.validationErrors);
+      const output = getLatestOutput(node);
+      expect(output[Output.Discovery]).toBeNull();
+      expect(output[Output.Diagnostics]).toEqual({
+        payload: { warnings: rejected.validationErrors, logs: [] },
+      });
+    } finally {
+      ingest.mockRestore();
+      node.emitClose();
+    }
   });
 
   it("converts Homie input messages into Home Assistant discovery outputs", () => {
