@@ -164,16 +164,16 @@ export class HomieHaDiscoveryNode {
       return;
     }
 
+    if (!shouldProcessMessage(this.config, msg.topic)) {
+      return;
+    }
+
     const payload = this.normalizePayload(msg.payload);
     if (payload === undefined) {
       this.emitDiagnostics(
         "warning",
         `Ignored topic '${msg.topic}' because payload cannot be converted to MQTT text.`,
       );
-      return;
-    }
-
-    if (!shouldProcessMessage(this.config, msg.topic)) {
       return;
     }
 

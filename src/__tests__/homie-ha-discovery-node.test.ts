@@ -318,6 +318,21 @@ describe("HomieHaDiscoveryNode runtime", () => {
     expect(node.sent).toHaveLength(1);
   });
 
+  it("ignores unrelated and disabled topics before converting their payloads", () => {
+    const node = new FakeNode();
+    new HomieHaDiscoveryNode(node as never, { ...baseConfig, enableV5: false });
+    const toJSON = jest.fn(() => "unrelated");
+    for (const topic of ["other/device/value", "homie/5/kitchen/$description"]) {
+      expect(node.emitInput({ topic, payload: { toJSON } })).toBeUndefined();
+      expect(node.emitInput({ topic, payload: null })).toBeUndefined();
+    }
+    expect(toJSON).not.toHaveBeenCalled();
+    expect(node.sent).toEqual([]);
+    expect(node.warnings).toEqual([]);
+    expect(node.errors).toEqual([]);
+    node.emitClose();
+  });
+
   it("applies compact override JSON from the editor configuration", () => {
     const node = new FakeNode();
     new HomieHaDiscoveryNode(node as never, {
