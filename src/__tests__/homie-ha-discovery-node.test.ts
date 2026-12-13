@@ -469,6 +469,43 @@ describe("HomieHaDiscoveryNode runtime", () => {
     }
   });
 
+  it("keeps a legacy removal through late values and commands until metadata returns", () => {
+    jest.useFakeTimers();
+    const node = new FakeNode();
+    try {
+      new HomieHaDiscoveryNode(node as never, baseConfig);
+      const send = (suffix: string, payload: string) =>
+        node.emitInput({ topic: "homie/legacy/" + suffix, payload });
+      const discovery = () =>
+        node.sent.flatMap(
+          (frame) => ((frame as unknown[])[Output.Discovery] ?? []) as Array<{ payload: unknown }>,
+        );
+      send("$homie", "4.0.0");
+      send("relay/$properties", "power");
+      send("relay/power/$datatype", "boolean");
+      jest.advanceTimersByTime(250);
+      expect(discovery()).toHaveLength(2);
+      send("relay/$properties", "");
+      send("relay/power", "true");
+      send("relay/power/set", "false");
+      jest.advanceTimersByTime(250);
+      expect(discovery().map(({ payload }) => payload)).toEqual([
+        expect.any(Object),
+        expect.any(Object),
+        "",
+        "",
+      ]);
+      send("relay/$properties", "power");
+      node.emitClose();
+      expect(discovery()).toHaveLength(6);
+      expect(discovery().at(-1)?.payload).toEqual(expect.any(Object));
+      jest.advanceTimersByTime(250);
+      expect(discovery()).toHaveLength(6);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("coalesces retained discovery bursts before publishing to Node-RED outputs", () => {
     const node = new FakeNode();
     new HomieHaDiscoveryNode(node as never, baseConfig);
