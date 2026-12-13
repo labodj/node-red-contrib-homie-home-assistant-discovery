@@ -36,6 +36,11 @@
       }
     }
 
+    // Older flows omit version flags. Match the runtime defaults on import.
+    function validateVersions() {
+      return this.enableV3 !== false || this.enableV4 !== false || this.enableV5 !== false;
+    }
+
     function updateVersionWarning() {
       const hasVersion =
         $("#node-input-enableV3").is(":checked") ||
@@ -106,7 +111,7 @@
         legacyRoot: { value: "homie", required: true, validate: validateTopicPrefix },
         enableV3: { value: true },
         enableV4: { value: true },
-        enableV5: { value: true },
+        enableV5: { value: true, validate: validateVersions },
         emitSubscriptions: { value: true },
         includeStateSensor: { value: true },
         includeAttributeDiagnostics: { value: true },
@@ -155,7 +160,11 @@
             $message
               .removeClass("homie-ha-validation-ok")
               .addClass("homie-ha-validation-error")
-              .text(error instanceof Error ? error.message : String(error));
+              .text(
+                error instanceof SyntaxError
+                  ? "Invalid JSON: " + error.message
+                  : error.message || String(error),
+              );
           }
         };
 
@@ -263,7 +272,7 @@
       padding-bottom: 8px;
       display: flex;
       align-items: center;
-      color: #333;
+      color: inherit;
       list-style: none;
     }
 
@@ -275,7 +284,7 @@
       content: "\f107";
       font-family: FontAwesome;
       margin-left: auto;
-      color: #999;
+      color: inherit;
     }
 
     .homie-ha-config-section:not([open]) .homie-ha-config-section-title {
@@ -290,7 +299,7 @@
 
     .homie-ha-config-section-title i {
       margin-right: 10px;
-      color: #999;
+      color: inherit;
     }
 
     .homie-ha-form-tip {
@@ -299,7 +308,7 @@
       margin-top: 5px;
       margin-left: 110px;
       max-width: calc(100% - 110px);
-      color: #666;
+      color: inherit;
       font-size: 12px;
       line-height: 1.4;
       white-space: normal;
@@ -370,11 +379,41 @@
     }
 
     .homie-ha-validation-ok {
-      color: #267326;
+      color: inherit;
     }
 
     .homie-ha-validation-error {
-      color: #b00020;
+      color: var(--red-ui-text-color-error, #b00020);
+    }
+    @media (max-width: 800px) {
+      /* Node-RED measures a desktop minimum when the editor opens. */
+      .red-ui-tray-body:has(.homie-ha-config-section) {
+        min-width: 0 !important;
+      }
+      .homie-ha-config-section .form-row {
+        white-space: normal;
+      }
+      .homie-ha-config-section .form-row > label:first-child {
+        display: block;
+        width: auto;
+      }
+      .homie-ha-config-section .form-row > input:not([type="checkbox"]),
+      .homie-ha-config-section .form-row > select {
+        width: 100%;
+        max-width: 100%;
+      }
+      .homie-ha-editor-toolbar {
+        margin-left: 0;
+      }
+      .homie-ha-config-section {
+        padding: 8px;
+      }
+      .homie-ha-form-tip,
+      .homie-ha-validation-message,
+      .homie-ha-warning {
+        margin-left: 0;
+        max-width: 100%;
+      }
     }
   </style>
 
@@ -409,7 +448,7 @@
       <label> <input type="checkbox" id="node-input-enableV4" style="width: auto" /> v4 </label>
       <label> <input type="checkbox" id="node-input-enableV5" style="width: auto" /> v5 </label>
     </div>
-    <div id="node-input-version-warning" class="homie-ha-warning">
+    <div id="node-input-version-warning" role="alert" class="homie-ha-warning">
       Enable at least one Homie version.
     </div>
 
@@ -457,7 +496,7 @@
 
   <details class="homie-ha-config-section">
     <summary class="homie-ha-config-section-title">
-      <i class="fa fa-sliders"></i> Entity mapping
+      <i class="fa fa-sliders"></i> Advanced entity mapping
     </summary>
 
     <div class="form-row">
@@ -508,7 +547,7 @@
 
   <details class="homie-ha-config-section">
     <summary class="homie-ha-config-section-title">
-      <i class="fa fa-signal"></i> Availability
+      <i class="fa fa-signal"></i> Availability and diagnostics
     </summary>
     <div class="form-row">
       <label for="node-input-availabilityTopic"><i class="fa fa-broadcast-tower"></i> Topic</label>
