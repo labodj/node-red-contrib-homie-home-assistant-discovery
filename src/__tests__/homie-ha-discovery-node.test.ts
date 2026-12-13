@@ -445,7 +445,7 @@ describe("HomieHaDiscoveryNode runtime", () => {
         ["$nodes", "relay"],
         ["relay/$properties", "power"],
         ["relay/power/$datatype", "boolean"],
-      ])
+      ] as const)
         send(suffix, payload);
       jest.advanceTimersByTime(250);
       const messages = () =>
