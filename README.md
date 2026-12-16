@@ -1,28 +1,31 @@
-# Node-RED Contrib Homie Home Assistant Discovery
+<h1 align="center">Homie Discovery for Node-RED</h1>
 
-[![npm](https://img.shields.io/npm/v/node-red-contrib-homie-home-assistant-discovery.svg)](https://www.npmjs.com/package/node-red-contrib-homie-home-assistant-discovery)
-[![Node-RED Library](https://img.shields.io/badge/Node--RED-Library-8f0000.svg)](https://flows.nodered.org/node/node-red-contrib-homie-home-assistant-discovery)
-[![npm downloads](https://img.shields.io/npm/dm/node-red-contrib-homie-home-assistant-discovery.svg)](https://www.npmjs.com/package/node-red-contrib-homie-home-assistant-discovery)
-[![CI](https://github.com/labodj/node-red-contrib-homie-home-assistant-discovery/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/labodj/node-red-contrib-homie-home-assistant-discovery/actions/workflows/ci.yaml)
-[![Node.js](https://img.shields.io/node/v/node-red-contrib-homie-home-assistant-discovery.svg)](https://www.npmjs.com/package/node-red-contrib-homie-home-assistant-discovery)
-[![Latest Release](https://img.shields.io/github/v/release/labodj/node-red-contrib-homie-home-assistant-discovery?display_name=tag&sort=semver)](https://github.com/labodj/node-red-contrib-homie-home-assistant-discovery/releases/latest)
-[![License](https://img.shields.io/github/license/labodj/node-red-contrib-homie-home-assistant-discovery.svg)](https://github.com/labodj/node-red-contrib-homie-home-assistant-discovery/blob/main/LICENSE)
+<p align="center">
+  <a href="https://homieiot.github.io/"><img width="147" height="45" alt="Works with MQTT Homie" src="https://homieiot.github.io/img/works-with-homie.svg"></a>
+</p>
 
-[![works with MQTT Homie](https://homieiot.github.io/img/works-with-homie.svg "works with MQTT Homie")](https://homieiot.github.io/)
+<p align="center">
+  <a href="https://www.npmjs.com/package/node-red-contrib-homie-home-assistant-discovery"><img alt="npm" src="https://img.shields.io/npm/v/node-red-contrib-homie-home-assistant-discovery.svg"></a>
+  <a href="https://flows.nodered.org/node/node-red-contrib-homie-home-assistant-discovery"><img alt="Node-RED Library" src="https://img.shields.io/badge/Node--RED-Library-8f0000.svg"></a>
+  <a href="https://www.npmjs.com/package/node-red-contrib-homie-home-assistant-discovery"><img alt="npm downloads" src="https://img.shields.io/npm/dm/node-red-contrib-homie-home-assistant-discovery.svg"></a>
+  <a href="https://github.com/labodj/node-red-contrib-homie-home-assistant-discovery/actions/workflows/ci.yaml"><img alt="CI" src="https://github.com/labodj/node-red-contrib-homie-home-assistant-discovery/actions/workflows/ci.yaml/badge.svg?branch=main"></a>
+  <a href="https://www.npmjs.com/package/node-red-contrib-homie-home-assistant-discovery"><img alt="Node.js" src="https://img.shields.io/node/v/node-red-contrib-homie-home-assistant-discovery.svg"></a>
+  <a href="https://github.com/labodj/node-red-contrib-homie-home-assistant-discovery/releases/latest"><img alt="Latest Release" src="https://img.shields.io/github/v/release/labodj/node-red-contrib-homie-home-assistant-discovery?display_name=tag&amp;sort=semver"></a>
+  <a href="https://github.com/labodj/node-red-contrib-homie-home-assistant-discovery/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/labodj/node-red-contrib-homie-home-assistant-discovery.svg"></a>
+</p>
 
-Use this Node-RED node to publish Home Assistant MQTT discovery for Homie MQTT
-devices.
+**Bring your Homie devices into Home Assistant with a Node-RED flow.**
+A relay that accepts on/off commands can appear as a switch on your dashboard.
 
-The node fits the normal Node-RED MQTT flow: put it between the built-in
-`mqtt in` and `mqtt out` nodes. It reads Homie metadata from MQTT, emits
-retained Home Assistant discovery messages, and can send subscription-control
-messages back to the same `mqtt in` node.
+[Homie](https://homieiot.github.io/) lets devices describe themselves over MQTT.
+Place this node between Node-RED’s MQTT input and output to translate Homie
+3, 4 and 5 descriptions into Home Assistant discovery messages.
 
-It does not open its own broker connection. Node-RED's MQTT nodes already handle
-credentials, TLS, reconnect behavior and broker configuration; this node focuses
-on Homie parsing, Home Assistant mapping, diagnostics and editor configuration.
+**[Import the example flow](#quick-start)** ·
+[Choose what to discover](#basic-configuration) ·
+[Customize an entity](#practical-overrides)
 
-![Node-RED Homie Home Assistant Discovery flow](https://raw.githubusercontent.com/labodj/node-red-contrib-homie-home-assistant-discovery/main/images/node-usage.webp)
+![A Node-RED flow connecting MQTT input, Homie Discovery and MQTT output](https://raw.githubusercontent.com/labodj/node-red-contrib-homie-home-assistant-discovery/main/images/node-usage.webp)
 
 ## Quick Start
 
