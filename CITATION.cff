@@ -1,17 +1,23 @@
 cff-version: 1.2.0
-message: "If you use or reference node-red-contrib-homie-home-assistant-discovery, please cite it using the metadata below."
-title: "node-red-contrib-homie-home-assistant-discovery"
+message: "If you use Homie Discovery for Node-RED in your work, please cite this release."
+title: "Homie Discovery for Node-RED"
 type: software
+version: "1.1.1"
+date-released: "2026-12-16"
 authors:
   - family-names: "Labardi"
     given-names: "Jacopo"
 repository-code: "https://github.com/labodj/node-red-contrib-homie-home-assistant-discovery"
-url: "https://github.com/labodj/node-red-contrib-homie-home-assistant-discovery"
 license: "Apache-2.0"
-abstract: "Node-RED node that bridges Homie MQTT discovery metadata to Home Assistant MQTT discovery."
+repository-artifact: "https://www.npmjs.com/package/node-red-contrib-homie-home-assistant-discovery"
+abstract: >-
+  A Node-RED node that converts Homie 3, 4 and 5 device descriptions into Home
+  Assistant MQTT discovery messages. It uses the flow’s existing MQTT connection and
+  supports custom names and entity mappings.
 keywords:
-  - node-red
-  - mqtt
-  - homie
-  - home-assistant
-  - discovery
+  - Node-RED
+  - Homie
+  - Home Assistant
+  - MQTT discovery
+  - device interoperability
+  - TypeScript
