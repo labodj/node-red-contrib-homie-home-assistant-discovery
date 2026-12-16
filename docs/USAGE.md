@@ -10,7 +10,7 @@ behavior remain in the MQTT broker configuration node.
 
 ## Recommended Flow
 
-![Node-RED Homie Home Assistant Discovery flow](https://raw.githubusercontent.com/labodj/node-red-contrib-homie-home-assistant-discovery/main/images/node-usage.png)
+![Node-RED Homie Home Assistant Discovery flow](https://raw.githubusercontent.com/labodj/node-red-contrib-homie-home-assistant-discovery/main/images/node-usage.webp)
 
 Select the broker used by Home Assistant in both MQTT nodes. Connect `mqtt in`
 to `homie-ha-discovery` and output 1 to `mqtt out`. Choose one subscription mode:

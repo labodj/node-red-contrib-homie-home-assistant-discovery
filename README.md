@@ -22,7 +22,7 @@ It does not open its own broker connection. Node-RED's MQTT nodes already handle
 credentials, TLS, reconnect behavior and broker configuration; this node focuses
 on Homie parsing, Home Assistant mapping, diagnostics and editor configuration.
 
-![Node-RED Homie Home Assistant Discovery flow](https://raw.githubusercontent.com/labodj/node-red-contrib-homie-home-assistant-discovery/main/images/node-usage.png)
+![Node-RED Homie Home Assistant Discovery flow](https://raw.githubusercontent.com/labodj/node-red-contrib-homie-home-assistant-discovery/main/images/node-usage.webp)
 
 ## Quick Start
 

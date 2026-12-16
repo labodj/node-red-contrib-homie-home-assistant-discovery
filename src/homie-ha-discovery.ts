@@ -11,7 +11,7 @@ import {
 } from "./config";
 import { Output } from "./types";
 import type { HomieHaDiscoveryNodeDef, MqttSubscriptionMessage } from "./types";
-import { PACKAGE_VERSION } from "./version";
+import { version as PACKAGE_VERSION } from "../package.json";
 
 interface OutputMessages {
   [Output.Discovery]?: NodeMessage | NodeMessage[];
@@ -266,7 +266,7 @@ export class HomieHaDiscoveryNode {
     this.send({
       [Output.Discovery]: messages.map((message) => this.toNodeMessage(message)),
     });
-    this.updateStatus(`published ${this.discoveryCount}`);
+    this.updateStatus(`sent ${this.discoveryCount}`);
   }
 
   private normalizePayload(payload: unknown): string | Buffer | Uint8Array | undefined {

@@ -1,36 +1,8 @@
 #!/usr/bin/env node
-import { execFile } from "node:child_process";
 import { access, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
-
-const execFileAsync = promisify(execFile);
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const npmBin = process.platform === "win32" ? "npm.cmd" : "npm";
-const run = async (command, args, options = {}) => {
-  try {
-    return await execFileAsync(command, args, {
-      cwd: root,
-      maxBuffer: 1024 * 1024 * 16,
-      ...options,
-    });
-  } catch (error) {
-    const stderr = error.stderr ? `\n${error.stderr}` : "";
-    const stdout = error.stdout ? `\n${error.stdout}` : "";
-    throw new Error(`${command} ${args.join(" ")} failed.${stdout}${stderr}`, { cause: error });
-  }
-};
-
-const pack = async (cwd, destination) => {
-  const { stdout } = await run(npmBin, ["pack", "--json", "--pack-destination", destination], {
-    cwd,
-  });
-  const packResult = JSON.parse(stdout);
-  const [entry] = Array.isArray(packResult) ? packResult : Object.values(packResult);
-  return join(destination, entry.filename);
-};
+import { basename, join, resolve } from "node:path";
+import { install, pack, repoRoot as root, run } from "./package-tools.mjs";
 
 const main = async () => {
   const args = process.argv.slice(2);
@@ -67,9 +39,7 @@ const main = async () => {
     }
 
     await writeFile(join(consumerDir, "package.json"), JSON.stringify({ private: true }, null, 2));
-    await run(npmBin, ["install", "--ignore-scripts", "--no-audit", "--no-fund", ...tarballs], {
-      cwd: consumerDir,
-    });
+    await install(consumerDir, ...tarballs);
 
     await access(
       join(

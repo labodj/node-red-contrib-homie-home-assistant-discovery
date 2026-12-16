@@ -262,7 +262,7 @@ describe("HomieHaDiscoveryNode runtime", () => {
         retain: true,
       }),
     ]);
-    expect(node.statuses.at(-1)).toEqual({ fill: "green", shape: "dot", text: "published 2" });
+    expect(node.statuses.at(-1)).toEqual({ fill: "green", shape: "dot", text: "sent 2" });
   });
 
   it("accepts auto-detected JSON object payloads from Node-RED MQTT input nodes", () => {
