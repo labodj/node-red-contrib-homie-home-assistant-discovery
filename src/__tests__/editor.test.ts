@@ -40,7 +40,7 @@ it("leaves semantic checks to the runtime", () => {
   expect(() => parseDiscoveryOverridesJson(unknown)).toThrow();
 });
 
-it("requires a Homie version and preserves omitted legacy flags", () => {
+it("requires a Homie version and applies defaults for unset flags", () => {
   const validate = editor.defaults.enableV5.validate;
   const disabled = { enableV3: false, enableV4: false, enableV5: false };
   expect(validate.call(disabled)).toBe(false);
@@ -48,4 +48,17 @@ it("requires a Homie version and preserves omitted legacy flags", () => {
   for (const key of Object.keys(disabled)) {
     expect(validate.call({ ...disabled, [key]: true })).toBe(true);
   }
+});
+
+it("uses the current selection only for the open node", () => {
+  const validate = editor.defaults.enableV5.validate;
+  const saved = { enableV3: false, enableV4: false, enableV5: false };
+  let selection = "enableV3";
+  const active = { ...saved, _homieVersionChecked: (key: string) => key === selection };
+  expect(validate.call(active)).toBe(true);
+  expect(validate.call(saved)).toBe(false);
+  selection = "";
+  expect(validate.call(active)).toBe(false);
+  selection = "enableV5";
+  expect(validate.call(active)).toBe(true);
 });

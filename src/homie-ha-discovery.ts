@@ -13,6 +13,8 @@ import { Output } from "./types";
 import type { HomieHaDiscoveryNodeDef, MqttSubscriptionMessage } from "./types";
 import { version as PACKAGE_VERSION } from "../package.json";
 
+export { Output };
+
 interface OutputMessages {
   [Output.Discovery]?: NodeMessage | NodeMessage[];
   [Output.Subscriptions]?: MqttSubscriptionMessage | MqttSubscriptionMessage[];

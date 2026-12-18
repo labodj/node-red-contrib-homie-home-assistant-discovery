@@ -1,6 +1,6 @@
 {
   "name": "node-red-contrib-homie-home-assistant-discovery",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Node-RED node that publishes Home Assistant MQTT discovery from Homie MQTT metadata.",
   "main": "dist/homie-ha-discovery.js",
   "scripts": {
@@ -75,7 +75,7 @@
     "node": ">=18.0.0"
   },
   "dependencies": {
-    "homie-home-assistant-discovery": "2.0.1"
+    "homie-home-assistant-discovery": "2.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -87,12 +87,12 @@
     "eslint-plugin-jest": "^29.17.0",
     "globals": "^17.14.0",
     "jest": "^30.5.2",
-    "knip": "^6.44.1",
+    "knip": "^6.56.2",
     "prettier": "^3.10.3",
     "ts-jest": "^29.4.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
-    "typescript7": "npm:typescript@7.0.2"
+    "typescript7": "npm:typescript@7.1.2"
   },
   "overrides": {
     "jsonata": "^2.2.2"

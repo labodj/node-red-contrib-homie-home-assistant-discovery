@@ -29,6 +29,9 @@ Place this node between Node-RED’s MQTT input and output to translate Homie
 
 ## Quick Start
 
+For a new installation, use [Node.js 24 with Node-RED](https://nodered.org/docs/faq/node-versions).
+Node-RED 5 requires Node.js 22.9 or later.
+
 You need a running [Node-RED instance](https://nodered.org/docs/getting-started/) and an MQTT broker with a device publishing
 Homie metadata. To see the resulting entities in Home Assistant, connect its [MQTT integration](https://www.home-assistant.io/integrations/mqtt/)
 to that same broker and enable discovery.
@@ -101,7 +104,7 @@ Homie metadata alone. Use overrides when you know the real device semantics.
 ## Practical Overrides
 
 Start without overrides. Add them only when Home Assistant needs clearer names,
-stable historical IDs, a different platform for one property or additional MQTT
+stable entity IDs, a different platform for one property or additional MQTT
 discovery fields.
 
 To map named boolean `state` properties to lights and one extractor to a fan,

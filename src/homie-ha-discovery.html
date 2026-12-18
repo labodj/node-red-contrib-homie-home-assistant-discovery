@@ -36,17 +36,11 @@
       }
     }
 
-    // Older flows omit version flags. Match the runtime defaults on import.
+    // Use the current checkboxes while editing and the node defaults before opening.
+    const versions = ["enableV3", "enableV4", "enableV5"];
     function validateVersions() {
-      return this.enableV3 !== false || this.enableV4 !== false || this.enableV5 !== false;
-    }
-
-    function updateVersionWarning() {
-      const hasVersion =
-        $("#node-input-enableV3").is(":checked") ||
-        $("#node-input-enableV4").is(":checked") ||
-        $("#node-input-enableV5").is(":checked");
-      $("#node-input-version-warning").toggle(!hasVersion);
+      // Only the node being edited may read unsaved checkbox values.
+      return versions.some((key) => (this._homieVersionChecked?.(key) ?? this[key]) !== false);
     }
 
     const OVERRIDES_EDITOR_HEIGHT = 260;
@@ -193,6 +187,19 @@
           }
         };
 
+        // Node-RED leaves missing checkboxes unchecked on imported flows.
+        // Keep the runtime defaults in the form without changing the saved node on cancel.
+        for (const key of [
+          ...versions,
+          "emitSubscriptions",
+          "includeStateSensor",
+          "includeAttributeDiagnostics",
+        ]) {
+          $("#node-input-" + key).prop("checked", node[key] !== false);
+        }
+        node._homieVersionChecked = (key) => $("#node-input-" + key).is(":checked");
+        const updateVersionWarning = () =>
+          $("#node-input-version-warning").toggle(!validateVersions.call(node));
         $("#node-input-enableV3,#node-input-enableV4,#node-input-enableV5").on(
           "change",
           updateVersionWarning,
@@ -239,12 +246,14 @@
         renderOverridesValidation();
       },
       oneditsave: function () {
+        delete this._homieVersionChecked;
         if (this._homieHaOverridesEditor) {
           $("#node-input-overridesJson").val(this._homieHaOverridesEditor.getValue());
         }
         destroyOverridesEditor(this);
       },
       oneditcancel: function () {
+        delete this._homieVersionChecked;
         destroyOverridesEditor(this);
       },
       oneditresize: function () {

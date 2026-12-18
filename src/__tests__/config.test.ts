@@ -293,3 +293,13 @@ describe("node config helpers", () => {
     expect(config.availabilityPayloadNotAvailable).toBeUndefined();
   });
 });
+
+it("routes numeric IDs and roots consistently with the discovery engine", () => {
+  const options = { ...baseConfig, enableV3: false, enableV4: true, enableV5: false };
+  const shared = normalizeNodeConfig(options);
+  expect(shouldProcessMessage(shared, "homie/5/relay/$properties")).toBe(true);
+  expect(shouldProcessMessage(shared, "homie/5/lamp/$description")).toBe(false);
+  const own = normalizeNodeConfig({ ...options, legacyRoot: "homie/5" });
+  expect(shouldProcessMessage(own, "homie/5/lamp/$state")).toBe(true);
+  expect(shouldProcessMessage(own, "homie/5/lamp/$homie")).toBe(true);
+});

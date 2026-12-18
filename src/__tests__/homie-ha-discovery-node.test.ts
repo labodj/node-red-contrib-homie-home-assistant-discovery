@@ -1,7 +1,6 @@
 import { EventEmitter } from "node:events";
 import { HomieHaDiscoveryBridge } from "homie-home-assistant-discovery";
-import { HomieHaDiscoveryNode } from "../homie-ha-discovery";
-import { Output } from "../types";
+import { HomieHaDiscoveryNode, Output } from "../homie-ha-discovery";
 import type { HomieHaDiscoveryNodeDef } from "../types";
 
 type InputListener = (

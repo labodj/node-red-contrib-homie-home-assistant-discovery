@@ -1,5 +1,6 @@
 import {
   buildHomieMqttSubscriptions,
+  parseHomieTopic,
   validateDiscoveryOverrides,
   type DiscoveryOverrideConfig,
   type HomieMajorVersion,
@@ -131,13 +132,8 @@ export const buildSubscriptionMessages = (
 };
 
 export const shouldProcessMessage = (config: HomieHaDiscoveryNodeDef, topic: string): boolean => {
-  if (topic.startsWith(`${config.homieDomain}/5/`)) {
-    return config.enableV5;
-  }
-
-  if (!topic.startsWith(`${config.legacyRoot}/`)) {
-    return false;
-  }
-
-  return config.enableV3 || config.enableV4;
+  const parsed = parseHomieTopic(topic.trim(), config);
+  if (!parsed) return false;
+  if (parsed.kind === "v5") return config.enableV5;
+  return parsed.kind === "unsupported-version" || config.enableV3 || config.enableV4;
 };
