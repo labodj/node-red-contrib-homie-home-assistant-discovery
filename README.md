@@ -1,8 +1,8 @@
-<h1 align="center">Homie Discovery for Node-RED</h1>
-
 <p align="center">
   <a href="https://homieiot.github.io/"><img width="147" height="45" alt="Works with MQTT Homie" src="https://homieiot.github.io/img/works-with-homie.svg"></a>
 </p>
+
+<h1 align="center">Homie Discovery for Node-RED</h1>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/node-red-contrib-homie-home-assistant-discovery"><img alt="npm" src="https://img.shields.io/npm/v/node-red-contrib-homie-home-assistant-discovery.svg"></a>
@@ -21,11 +21,13 @@ A relay that accepts on/off commands can appear as a switch on your dashboard.
 Place this node between Node-RED’s MQTT input and output to translate Homie
 3, 4 and 5 descriptions into Home Assistant discovery messages.
 
-**[Import the example flow](#quick-start)** ·
-[Choose what to discover](#basic-configuration) ·
-[Customize an entity](#practical-overrides)
+**[Import the example flow](#jump-quick-start)** ·
+[Choose what to discover](#jump-basic-configuration) ·
+[Customize an entity](#jump-practical-overrides)
 
 ![A Node-RED flow connecting MQTT input, Homie Discovery and MQTT output](https://raw.githubusercontent.com/labodj/node-red-contrib-homie-home-assistant-discovery/main/images/node-usage.webp)
+
+<a id="jump-quick-start"></a>
 
 ## Quick Start
 
@@ -70,6 +72,8 @@ For hand wiring, connect `mqtt in → homie-ha-discovery` and output 1 to
 Discovery messages already contain `topic`, `payload`, `qos` and `retain`, so
 the `mqtt out` node can publish them directly.
 
+<a id="jump-basic-configuration"></a>
+
 ## Basic Configuration
 
 For most installations, start with the defaults:
@@ -100,6 +104,8 @@ The mapper uses Homie metadata first:
 The mapper is conservative. It will not invent `climate`, `cover`, `lock`,
 `vacuum`, alarm panels or other complex Home Assistant domains from generic
 Homie metadata alone. Use overrides when you know the real device semantics.
+
+<a id="jump-practical-overrides"></a>
 
 ## Practical Overrides
 
