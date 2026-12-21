@@ -101,23 +101,35 @@ Then it sends the subscriptions needed for the enabled Homie versions:
 }
 ```
 
-If you prefer manual subscriptions, disable dynamic subscriptions and configure
-the `mqtt in` topic yourself. The broad manual subscription is usually
-`homie/#`.
+The editor lists the MQTT filters requested on output 4. To subscribe manually,
+turn off **emit subscriptions** and set the suggested filters on `mqtt in`.
+Use a separate input for each fixed filter. The preview cannot confirm which
+messages the broker delivers.
 
-The node avoids overlapping topic filters. When the legacy root does not cover
-the v5 domain, it emits an additional v5 subscription. With attribute
-diagnostics enabled that v5 subscription is broad, such as `homie/5/+/#`, so it
-can observe extension-style `$...` attributes. With attribute diagnostics
-disabled it uses narrower `$description` and `$state` filters.
+When one filter covers another, the node keeps only the broader filter.
+For example, the legacy root `homie/5` and v5 domain `homie` need just
+`homie/5/#`. With attribute diagnostics on, `homie/5/+/#` also covers a
+legacy root such as `homie/5/desk`.
+
+Turning off attribute diagnostics narrows the v5 filters to `$description`
+and `$state`. The editor warns when those filters overlap part of the legacy
+subtree. Keep both sets to receive all metadata. Some brokers can deliver
+duplicates in this case. Use separate roots for new installations.
 
 ## Editor Configuration
+
+For a device publishing `homie/5/kitchen/$description` enter `homie` in
+**Homie v5 domain**. The editor adds the version to the example automatically.
+Entering `homie/5` instead would expect `homie/5/5/kitchen/$description`.
+This is valid if the device actually publishes there. A shared `homie/#`
+subscription can deliver both paths, so check the example even when the MQTT
+input receives messages.
 
 | Field                 | Default                                     | Meaning                                               |
 | --------------------- | ------------------------------------------- | ----------------------------------------------------- |
 | Home Assistant prefix | `homeassistant`                             | Home Assistant MQTT discovery prefix.                 |
 | ID prefix             | `homie`                                     | Prefix for generated discovery IDs and entity IDs.    |
-| Homie v5              | `homie`                                     | Homie v5 topic domain.                                |
+| Homie v5 domain       | `homie`                                     | The node appends `/5/` to this domain.                |
 | Homie v3/v4           | `homie`                                     | Homie legacy topic root.                              |
 | Versions              | all enabled                                 | Homie versions to process.                            |
 | Boolean mapping       | `auto`                                      | Boolean fallback: `auto`, `switch`, `light`, `fan`.   |
@@ -260,6 +272,8 @@ npm run verify:package
 ```
 
 The script installs the wrapper tarball into a temporary consumer project, resolves
-the core from npm, and checks the runtime registration and editor HTML. To
+the exact core version from the installed node (including nested copies), and
+checks the runtime registration and editor HTML. Release the library before updating
+the node's exact dependency and lockfile, then verify the pair. To
 test a built sibling core of the declared version alongside the wrapper, use
 `npm run verify:package -- --with-local-core`.

@@ -7,6 +7,7 @@ type Versions = Partial<Record<"enableV3" | "enableV4" | "enableV5", boolean>>;
 type Definition = {
   defaults: {
     enableV5: { validate: (this: Versions) => boolean };
+    homieDomain: { validate: (value: string) => boolean };
     overridesJson: { validate: (value: string) => boolean };
   };
 };
@@ -38,6 +39,14 @@ it("leaves semantic checks to the runtime", () => {
   const unknown = '{"unexpected":true}';
   expect(validate(unknown)).toBe(true);
   expect(() => parseDiscoveryOverridesJson(unknown)).toThrow();
+});
+
+it("keeps a domain ending in /5 valid and rejects trailing slashes", () => {
+  const validate = editor.defaults.homieDomain.validate;
+  expect(validate("homie")).toBe(true);
+  expect(validate("casa/5")).toBe(true);
+  expect(validate("homie/5/")).toBe(false);
+  expect(validate("homie//5")).toBe(false);
 });
 
 it("requires a Homie version and applies defaults for unset flags", () => {

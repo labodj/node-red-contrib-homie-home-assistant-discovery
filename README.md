@@ -79,11 +79,15 @@ the `mqtt out` node can publish them directly.
 For most installations, start with the defaults:
 
 - **Home Assistant prefix**: `homeassistant`
-- **Homie v5**: `homie`
+- **Homie v5 domain**: `homie`
 - **Homie v3/v4**: `homie`
 - **Versions**: v3, v4 and v5 enabled
 - **Subscriptions**: enabled
 - **Boolean mapping**: `Auto`
+
+For `homie/5/kitchen/$description` enter `homie`. The node appends `/5/`.
+Check the example next to the domain and the MQTT filters under **Subscriptions**.
+A broad filter such as `homie/#` can receive messages even when the v5 domain is wrong.
 
 Use `Auto` unless you want to force one fallback. It maps clear light and fan
 names/types, then falls back to `switch` for generic commandable booleans.

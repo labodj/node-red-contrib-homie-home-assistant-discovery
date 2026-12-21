@@ -4,6 +4,9 @@ const express = require("express");
 const { createServer } = require("node:http");
 const { chromium } = require("playwright");
 const RED = require("node-red");
+const {
+  buildSubscriptionMessages,
+} = require("node-red-contrib-homie-home-assistant-discovery/dist/config");
 
 async function smoke() {
   const app = express();
@@ -82,10 +85,96 @@ async function smoke() {
     const warning = page.locator("#node-input-version-warning");
     assert.equal(await version.isChecked(), true);
     await warning.waitFor({ state: "hidden" });
+    const domain = page.locator("#node-input-homieDomain");
+    const legacy = page.locator("#node-input-legacyRoot");
+    const example = page.locator("#node-input-homieExample");
+    const hint = page.locator("#node-input-domainHint");
+    const mode = page.locator("#node-input-filterMode");
+    const filters = page.locator("#node-input-mqttFilters");
+    const compareFilters = async () => {
+      const settings = await page.evaluate(() => {
+        const values = {};
+        for (const field of [
+          "homieDomain",
+          "legacyRoot",
+          "enableV3",
+          "enableV4",
+          "enableV5",
+          "includeAttributeDiagnostics",
+        ]) {
+          const input = document.getElementById("node-input-" + field);
+          values[field] = input.type === "checkbox" ? input.checked : input.value.trim();
+        }
+        return values;
+      });
+      const request = buildSubscriptionMessages(settings).find((m) => m.action === "subscribe");
+      assert.deepEqual(
+        (await filters.textContent()).split("\n").map((topic) => ({ topic, qos: 1 })),
+        request.topic,
+      );
+    };
+    assert.equal(await example.innerText(), "homie/5/kitchen/$description");
+    assert.match(await mode.innerText(), /Output 4 requests/);
+    await compareFilters();
+    await domain.fill("homie/5");
+    assert.equal(await example.innerText(), "homie/5/5/kitchen/$description");
+    assert.match(await hint.innerText(), /second \/5/);
+    await compareFilters();
+    await page.locator("#node-input-enableV4").check();
+    await compareFilters();
+    assert.equal(await filters.textContent(), "homie/#");
+    await legacy.fill("home");
+    await compareFilters();
+    await domain.fill("home2");
+    await compareFilters();
+    assert.equal(await hint.textContent(), "");
+    await page.locator("#node-input-includeAttributeDiagnostics").uncheck();
+    await compareFilters();
+    await page.locator("#node-input-enableV4").uncheck();
+    await compareFilters();
+    await page.locator("#node-input-emitSubscriptions").uncheck();
+    await compareFilters();
+    assert.match(await mode.innerText(), /Output 4 is off.*mqtt in/);
+    const overlap = page.locator("#node-input-filterOverlap");
+    await page.locator("#node-input-enableV4").check();
+    await domain.fill("homie");
+    await legacy.fill("homie/5");
+    await compareFilters();
+    assert.equal(await filters.textContent(), "homie/5/#");
+    await legacy.fill("homie/5/desk");
+    await compareFilters();
+    assert.equal(await overlap.isVisible(), true);
+    await legacy.fill("homie/5/desk/relay");
+    await compareFilters();
+    assert.equal(await overlap.isVisible(), false);
+    await page.locator("#node-input-includeAttributeDiagnostics").check();
+    await compareFilters();
+    assert.equal(await filters.textContent(), "homie/5/+/#");
+    await page.locator("#node-input-emitSubscriptions").check();
+    await compareFilters();
+    await legacy.fill("homie/5");
+    await compareFilters();
+    assert.equal(await filters.textContent(), "homie/5/#");
+    await page.locator("#node-input-enableV4").uncheck();
+    await domain.fill("homie/5/");
+    await domain.blur();
+    assert.equal(await example.textContent(), "");
+    assert.equal(await filters.textContent(), "");
+    assert.match(await hint.innerText(), /trailing slash.*enter homie/);
+    assert.equal(await domain.evaluate((input) => input.classList.contains("input-error")), true);
+    await domain.fill("casa/5");
+    await domain.blur();
+    assert.equal(await domain.evaluate((input) => input.classList.contains("input-error")), false);
+    assert.equal(await example.innerText(), "casa/5/5/kitchen/$description");
+    await compareFilters();
     await version.uncheck();
     await warning.waitFor({ state: "visible" });
+    assert.equal(await example.textContent(), "");
+    assert.equal(await hint.textContent(), "");
+    assert.equal(await filters.textContent(), "");
     await page.locator("#node-input-enableV3").check();
     await warning.waitFor({ state: "hidden" });
+    await compareFilters();
     assert.equal(await version.evaluate((input) => input.classList.contains("input-error")), false);
     await page.locator("#node-input-enableV3").uncheck();
     await warning.waitFor({ state: "visible" });
@@ -95,6 +184,8 @@ async function smoke() {
     assert.equal(await page.evaluate((id) => RED.nodes.node(id).enableV5, id), undefined);
     await open();
     await warning.waitFor({ state: "hidden" });
+    assert.equal(await example.innerText(), "homie/5/kitchen/$description");
+    await compareFilters();
     assert.equal(await version.evaluate((input) => input.classList.contains("input-error")), false);
     await page.locator("#node-dialog-ok").click();
     await page.waitForSelector("#node-input-name", { state: "detached" });

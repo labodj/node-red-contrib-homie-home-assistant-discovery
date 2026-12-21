@@ -43,6 +43,60 @@
       return versions.some((key) => (this._homieVersionChecked?.(key) ?? this[key]) !== false);
     }
 
+    // The editor runs in the browser. The packaged editor test compares these
+    // filters with the subscription messages built by the installed runtime.
+    function subscriptionFilters(domain, root, legacy, v5, attributes) {
+      const v5Root = domain + "/5";
+      const covered = legacy && (v5Root === root || v5Root.startsWith(root + "/"));
+      const nested = legacy && v5 && root.startsWith(v5Root + "/");
+      const filters = legacy && !(nested && attributes) ? [root + "/#"] : [];
+      if (v5 && !covered) {
+        const base = v5Root + "/+/";
+        if (attributes) filters.push(base + "#");
+        else filters.push(base + "$description", base + "$state");
+      }
+      // Narrow v5 filters intersect only a device subtree or the exact
+      // metadata topic. Deeper, unrelated legacy roots need no warning.
+      const overlap =
+        nested &&
+        !attributes &&
+        /^[^/]+(?:\/(?:\$description|\$state))?$/.test(root.slice(v5Root.length + 1));
+      return { filters: filters.sort((a, b) => a.localeCompare(b)), overlap };
+    }
+
+    function previewTopics(checked) {
+      const domain = String($("#node-input-homieDomain").val() || "").trim();
+      const root = String($("#node-input-legacyRoot").val() || "").trim();
+      const v5 = checked("enableV5");
+      const legacy = checked("enableV3") || checked("enableV4");
+      const valid = validateTopicPrefix(domain);
+      const example = valid && v5 ? domain + "/5/kitchen/$description" : "";
+      let hint = "";
+      if (!valid) {
+        hint = "Use a domain without wildcards or empty segments, for example homie.";
+        if (domain.endsWith("/"))
+          hint = "Remove the trailing slash. For homie/5/kitchen/$description enter homie.";
+      } else if (v5 && domain.endsWith("/5")) {
+        hint = "This adds a second /5. Keep it only if your devices use the path shown.";
+      }
+      $("#node-input-homieExample").text(example).toggle(Boolean(example));
+      $("#node-input-domainHint").text(hint).toggle(Boolean(hint));
+      $("#node-input-version-warning").toggle(!legacy && !v5);
+
+      const ready = valid && validateTopicPrefix(root) && (legacy || v5);
+      const { filters, overlap } = ready
+        ? subscriptionFilters(domain, root, legacy, v5, checked("includeAttributeDiagnostics"))
+        : { filters: [], overlap: false };
+      $("#node-input-filterPreview").toggle(ready);
+      $("#node-input-filterMode").text(
+        checked("emitSubscriptions")
+          ? "Output 4 requests these filters (QoS 1)"
+          : "Output 4 is off. Set these filters on mqtt in (QoS 1)",
+      );
+      $("#node-input-mqttFilters").text(filters.join("\n"));
+      $("#node-input-filterOverlap").toggle(overlap);
+    }
+
     const OVERRIDES_EDITOR_HEIGHT = 260;
 
     function destroyOverridesEditor(node) {
@@ -197,13 +251,14 @@
         ]) {
           $("#node-input-" + key).prop("checked", node[key] !== false);
         }
-        node._homieVersionChecked = (key) => $("#node-input-" + key).is(":checked");
-        const updateVersionWarning = () =>
-          $("#node-input-version-warning").toggle(!validateVersions.call(node));
-        $("#node-input-enableV3,#node-input-enableV4,#node-input-enableV5").on(
-          "change",
-          updateVersionWarning,
-        );
+        const checked = (key) => $("#node-input-" + key).is(":checked");
+        node._homieVersionChecked = checked;
+        const refreshTopics = () => previewTopics(checked);
+        $("#node-input-homieDomain, #node-input-legacyRoot").on("input change", refreshTopics);
+        $(
+          "#node-input-enableV3, #node-input-enableV4, #node-input-enableV5, " +
+            "#node-input-emitSubscriptions, #node-input-includeAttributeDiagnostics",
+        ).on("change", refreshTopics);
         $("details.homie-ha-config-section").on("toggle", () => {
           scheduleOverridesEditorResize(node);
         });
@@ -242,7 +297,7 @@
           $overridesTextarea.on("change keyup", renderOverridesValidation);
         }
 
-        updateVersionWarning();
+        refreshTopics();
         renderOverridesValidation();
       },
       oneditsave: function () {
@@ -329,6 +384,11 @@
       white-space: normal;
       overflow-wrap: anywhere;
       word-break: break-word;
+    }
+
+    .homie-ha-form-tip .homie-ha-preview {
+      display: block;
+      white-space: pre-wrap;
     }
 
     .homie-ha-editor-toolbar {
@@ -442,8 +502,18 @@
     </div>
 
     <div class="form-row">
-      <label for="node-input-homieDomain"><i class="fa fa-sitemap"></i> Homie v5</label>
-      <input type="text" id="node-input-homieDomain" placeholder="homie" />
+      <label for="node-input-homieDomain">Homie v5 domain</label>
+      <input
+        type="text"
+        id="node-input-homieDomain"
+        placeholder="homie"
+        aria-describedby="node-input-domainHelp"
+      />
+      <span id="node-input-domainHelp" class="homie-ha-form-tip" aria-live="polite">
+        The node adds <code>/5/</code> to the domain.
+        <code id="node-input-homieExample" class="homie-ha-preview"></code>
+        <strong id="node-input-domainHint"></strong>
+      </span>
     </div>
 
     <div class="form-row">
@@ -467,6 +537,15 @@
         <input type="checkbox" id="node-input-emitSubscriptions" style="width: auto" />
         emit subscriptions
       </label>
+      <span id="node-input-filterPreview" class="homie-ha-form-tip" aria-live="polite">
+        <span id="node-input-filterMode"></span>
+        <code id="node-input-mqttFilters" class="homie-ha-preview"></code>
+        <span id="node-input-filterOverlap" style="display: none">
+          These filters partly overlap. You may receive duplicate metadata. Keep both for full
+          coverage or use separate topic roots.
+        </span>
+        The editor cannot check broker delivery.
+      </span>
     </div>
   </details>
 
@@ -634,8 +713,8 @@
     </li>
   </ol>
   <p>
-    If you do not use output 4, subscribe the MQTT input node manually. The broad manual
-    subscription is usually <code>homie/#</code>, or the same shape under your own Homie root.
+    If you do not use output 4, turn off <b>emit subscriptions</b> and configure the MQTT input
+    manually using the filters shown under <b>Subscriptions</b>.
   </p>
   <h3>Input</h3>
   <dl class="message-properties">
@@ -659,6 +738,11 @@
     <li>MQTT subscription control messages for Node-RED's MQTT input node.</li>
   </ol>
   <h3>Homie Versions</h3>
+  <p>
+    Enter <code>homie</code> in <b>Homie v5 domain</b> for devices publishing under
+    <code>homie/5/</code>. The node adds the version. A domain of <code>homie/5</code> expects
+    <code>homie/5/5/</code>, even if a broader filter also receives the original message.
+  </p>
   <p>
     Homie v5 uses retained <code>$description</code> documents. Homie v3/v4 use retained topic
     metadata collected from the configured legacy root. At least one Homie version must be enabled.

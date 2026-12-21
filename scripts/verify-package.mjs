@@ -40,6 +40,8 @@ const main = async () => {
 
     await writeFile(join(consumerDir, "package.json"), JSON.stringify({ private: true }, null, 2));
     await install(consumerDir, ...tarballs);
+    const smoke = await readFile(join(root, ".github/scripts/test-consumer.cjs"), "utf8");
+    await run(process.execPath, ["--eval", smoke], { cwd: consumerDir });
 
     await access(
       join(
