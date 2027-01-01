@@ -151,6 +151,14 @@ The package check installs the wrapper with its declared npm dependency. To test
 changes in both projects, build the matching sibling core and run
 `npm run verify:package -- --with-local-core`.
 
+## Verify a download
+
+For an immutable [release](https://github.com/labodj/node-red-contrib-homie-home-assistant-discovery/releases),
+follow **Verify the download** in its notes before using the file.
+The commands verify the attached npm tarball against the release, tag,
+public commit and publishing workflow. CI also checks the signature and
+exact tarball served by npm.
+
 ## License
 
 Apache-2.0. See
